@@ -9,7 +9,7 @@ Diese Datei enthält den technischen Kontext, die Architekturvorgaben und strikt
 
 ## 2. Dateistruktur des Repositories
 
-* `auto-update.sh` – Hauptskript (Zielpfad: `/usr/local/sbin/auto-update.sh`). Enthält die gesamte Update-, Diskless-Erkennungs- und Neustart-Logik.
+* `auto-update.sh` – Hauptskript (Zielpfad: `/usr/sbin/auto-update.sh`). Enthält die gesamte Update-, Diskless-Erkennungs- und Neustart-Logik.
 * `auto-update.confd` – Standardkonfiguration (Zielpfad: `/etc/conf.d/auto-update`, in `APKBUILD` via `backup="..."` geschützt).
 * `zz-auto-update` – Wrapper-Skript für Cron/`run-parts` (Zielpfad: `/etc/periodic/daily/zz-auto-update`). Ruft `auto-update.sh` auf und leitet Ausgaben nach `LOG_FILE` (Standard: `/var/log/auto-update.log`) um.
 * `APKBUILD` – Offizieller Alpine-Paketbauplan (`arch="noarch"`) für `abuild`.
