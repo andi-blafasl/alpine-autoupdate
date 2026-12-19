@@ -1,9 +1,18 @@
 #!/bin/sh
 set -eu
 
+CONFIG_FILE="${CONFIG_FILE:-/etc/conf.d/auto-update}"
 LOG_TAG="auto-update"
 # Basis- und Einmal-Dienste, die nicht einzeln neu gestartet werden sollen
 SKIP_SERVICES="networking local cgroups crond bootmisc sysfs devfs dmesg mdev hwdrivers modules"
+ENABLE_REBOOT="yes"
+STOP_DOCKER="yes"
+DISKLESS_POLICY="upgrade-only"
+LBU_COMMIT="auto"
+
+if [ -r "$CONFIG_FILE" ]; then
+    . "$CONFIG_FILE"
+fi
 
 log() {
     logger -t "$LOG_TAG" "$1"
@@ -37,14 +46,18 @@ if [ "$REBOOT_NEEDED" -eq 0 ] && [ -r /proc/1/maps ]; then
 fi
 
 if [ "$REBOOT_NEEDED" -eq 1 ]; then
-    log "VM-Neustart erforderlich: $REBOOT_REASON. Starte neu..."
-    if command -v rc-service >/dev/null 2>&1 && rc-service docker status >/dev/null 2>&1; then
-        log "Stoppe laufenden Docker-Dienst vor dem Neustart..."
-        rc-service docker stop || log "Warnung: Docker-Dienst konnte nicht sauber gestoppt werden"
+    if [ "$ENABLE_REBOOT" != "yes" ]; then
+        log "Reboot erforderlich ($REBOOT_REASON), aber durch ENABLE_REBOOT=\"$ENABLE_REBOOT\" deaktiviert."
+    else
+        log "VM-Neustart erforderlich: $REBOOT_REASON. Starte neu..."
+        if [ "$STOP_DOCKER" = "yes" ] && command -v rc-service >/dev/null 2>&1 && rc-service docker status >/dev/null 2>&1; then
+            log "Stoppe laufenden Docker-Dienst vor dem Neustart..."
+            rc-service docker stop || log "Warnung: Docker-Dienst konnte nicht sauber gestoppt werden"
+        fi
+        sync
+        /sbin/reboot
+        exit 0
     fi
-    sync
-    /sbin/reboot
-    exit 0
 fi
 
 # 3. Laufende Dienste mit veralteten Libraries/Binaries gezielt neu starten

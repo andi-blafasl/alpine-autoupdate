@@ -23,6 +23,18 @@ Alle Aktionen werden sowohl ins Syslog (`logger -t auto-update`) als auch nach `
 * Alpine Linux im **`sys`-Modus** (reguläre Festplatten-Installation; bei Diskless-/RAM-Systemen wäre vor einem Reboot zusätzlich `lbu commit` erforderlich)
 * `openrc` und `busybox` (Standard unter Alpine)
 
+## Konfiguration (`/etc/conf.d/auto-update`)
+
+Alle zentralen Parameter können über `/etc/conf.d/auto-update` (im Repo als `auto-update.confd`) überschrieben werden:
+
+* `LOG_TAG` – Syslog-Tag (Standard: `"auto-update"`)
+* `LOG_FILE` – Logdatei für `zz-auto-update` (Standard: `"/var/log/auto-update.log"`)
+* `SKIP_SERVICES` – Dienste, die nie einzeln per `restart` neu gestartet werden
+* `ENABLE_REBOOT` – Automatischen Reboot erlauben (`"yes"` / `"no"`, Standard: `"yes"`)
+* `STOP_DOCKER` – Docker vor einem Reboot geordnet stoppen (`"yes"` / `"no"`, Standard: `"yes"`)
+* `DISKLESS_POLICY` – Verhalten im Diskless-/`tmpfs`-Modus (`"upgrade-only"`, `"skip"`, `"lbu-commit"`, Standard: `"upgrade-only"`)
+* `LBU_COMMIT` – Steuerung für `lbu commit` vor Diskless-Reboots (`"auto"` / `"yes"` / `"no"`, Standard: `"auto"`)
+
 ## Manuelle Installation
 
 Führe die folgenden Schritte als `root` auf dem Zielsystem aus:
@@ -35,6 +47,7 @@ cd alpine-autoupdate
 
 install -Dm700 auto-update.sh /usr/local/sbin/auto-update.sh
 install -Dm755 zz-auto-update /etc/periodic/daily/zz-auto-update
+install -Dm644 auto-update.confd /etc/conf.d/auto-update
 ```
 
 *(Hinweis: Die Datei in `/etc/periodic/daily/` darf keine `.sh`-Endung besitzen, da BusyBox `run-parts` Dateinamen mit Punkten ignoriert.)*

@@ -1,2 +1,8 @@
 #!/bin/sh
-exec /usr/local/sbin/auto-update.sh >> /var/log/auto-update.log 2>&1
+LOG_FILE="/var/log/auto-update.log"
+if [ -r /etc/conf.d/auto-update ]; then
+    . /etc/conf.d/auto-update
+fi
+LOG_FILE="${LOG_FILE:-/var/log/auto-update.log}"
+exec /usr/local/sbin/auto-update.sh >> "$LOG_FILE" 2>&1
+

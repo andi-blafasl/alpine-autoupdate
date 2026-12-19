@@ -1,0 +1,30 @@
+# Konfigurationsdatei fuer alpine-autoupdate (/etc/conf.d/auto-update)
+
+# Log-Tag fuer Syslog (logger -t) und Log-Ausgabe
+LOG_TAG="auto-update"
+
+# Basis- und Einmal-Dienste, die nicht einzeln neu gestartet werden sollen
+SKIP_SERVICES="networking local cgroups crond bootmisc sysfs devfs dmesg mdev hwdrivers modules"
+
+# Automatischen Reboot bei Kernel-/Init-/musl-Updates erlauben ("yes" oder "no")
+ENABLE_REBOOT="yes"
+
+# Laufenden Docker-Dienst vor einem Reboot geordnet stoppen ("yes" oder "no")
+STOP_DOCKER="yes"
+
+# Verhalten im Alpine Diskless-/tmpfs-Modus:
+#   "upgrade-only" : Pakete aktualisieren und Dienste ggf. neu starten,
+#                    aber KEIN automatischer Reboot und KEIN lbu commit (konservativer Standard)
+#   "skip"         : Update-Lauf im Diskless-Modus komplett ueberspringen (nur Warnung loggen)
+#   "lbu-commit"   : Pakete aktualisieren, vor einem Reboot lbu commit ausfuehren
+#                    (nur wenn lbu konfiguriert und beschreibbar ist; bei Fehler kein Reboot)
+DISKLESS_POLICY="upgrade-only"
+
+# Verhalten fuer lbu commit vor einem Reboot im Diskless-Modus:
+#   "auto" : lbu commit ausfuehren, wenn DISKLESS_POLICY="lbu-commit" und lbu nutzbar ist
+#   "yes"  : lbu commit vor jedem Diskless-Reboot erzwingen (bei Fehler kein Reboot)
+#   "no"   : niemals automatisch lbu commit ausfuehren
+LBU_COMMIT="auto"
+
+# Logdatei fuer den Cron-Wrapper /etc/periodic/daily/zz-auto-update
+LOG_FILE="/var/log/auto-update.log"
