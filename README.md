@@ -1,0 +1,84 @@
+# alpine-autoupdate
+
+Ein schlankes, rein auf BusyBox und OpenRC basierendes Auto-Update-Skript für Alpine Linux (im klassischen `sys`-Festplattenmodus). Es aktualisiert nächtlich alle installierten Pakete und entscheidet anschließend automatisch, ob einzelne Dienste neu gestartet werden müssen oder ein kompletter System-Reboot nötig ist.
+
+## Funktionsweise
+
+Das Skript wird täglich über `run-parts` aus `/etc/periodic/daily/zz-auto-update` ausgeführt (durch das `zz-`-Präfix bewusst als letzter Wartungsjob) und durchläuft drei Phasen:
+
+1. **System-Upgrade:** Aktualisiert den Paketindex und spielt alle verfügbaren Updates über `apk -U upgrade` ein.
+2. **Reboot-Prüfung (Kernel & Basis-System):**
+   * Prüft, ob das Modulverzeichnis des aktuell laufenden Kernels (`/lib/modules/$(uname -r)`) beim Upgrade ersetzt wurde oder ein neueres Kernel-Image unter `/boot/vmlinuz*` liegt.
+   * Prüft anhand von `/proc/1/maps`, ob das Init-System (`PID 1`) oder zentrale Systembibliotheken wie `musl` aktualisiert wurden (`(deleted)`-Mappings).
+   * Steht ein Reboot an, wird ein laufender Docker-Daemon (`rc-service docker stop`) vorab kontrolliert heruntergefahren, `sync` ausgeführt und die Maschine neu gestartet.
+3. **Gezielter Dienst-Neustart (ohne Reboot):**
+   * Ist kein Reboot nötig, durchsucht das Skript `/proc/[0-9]*/maps` nach laufenden Prozessen, die noch gelöschte Shared Libraries oder Binärdateien im Speicher halten.
+   * Prozesse in abweichenden Mount-Namespaces (z. B. laufende Container) werden ignoriert, um unnötige Host-Restarts zu vermeiden.
+   * Über die OpenRC-Control-Groups (`/proc/<pid>/cgroup`) ermittelt das Skript den zugehörigen Dienst und startet ihn via `rc-service <dienst> restart` neu. Kritische Basisdienste (`networking`, `cgroups`, `crond` etc.) werden dabei übersprungen.
+
+Alle Aktionen werden sowohl ins Syslog (`logger -t auto-update`) als auch nach `/var/log/auto-update.log` protokolliert.
+
+## Voraussetzungen
+
+* Alpine Linux im **`sys`-Modus** (reguläre Festplatten-Installation; bei Diskless-/RAM-Systemen wäre vor einem Reboot zusätzlich `lbu commit` erforderlich)
+* `openrc` und `busybox` (Standard unter Alpine)
+
+## Manuelle Installation
+
+Führe die folgenden Schritte als `root` auf dem Zielsystem aus:
+
+### 1. Repository klonen und Skripte installieren
+
+```sh
+git clone [https://github.com/](https://github.com/)<DEIN-USER>/alpine-autoupdate.git
+cd alpine-autoupdate
+
+install -Dm700 auto-update.sh /usr/local/sbin/auto-update.sh
+install -Dm755 zz-auto-update /etc/periodic/daily/zz-auto-update
+```
+
+*(Hinweis: Die Datei in `/etc/periodic/daily/` darf keine `.sh`-Endung besitzen, da BusyBox `run-parts` Dateinamen mit Punkten ignoriert.)*
+
+### 2. OpenRC-Cgroups und Cron aktivieren
+
+Damit laufende Prozesse eindeutig ihrem OpenRC-Dienst zugeordnet werden können, muss der Dienst `cgroups` aktiv sein:
+
+```sh
+rc-update add cgroups boot
+rc-service cgroups start
+
+rc-update add crond default
+rc-service crond start
+```
+
+### 3. Funktionstest
+
+Prüfe, ob `run-parts` den Job erkennt und ob das Hauptskript fehlerfrei durchläuft:
+
+```sh
+run-parts --test /etc/periodic/daily
+/usr/local/sbin/auto-update.sh
+```
+
+## Optional: Als eigenes `.apk`-Paket bauen
+
+Im Repository liegt eine fertige `APKBUILD`, mit der sich das Projekt als signiertes Alpine-Paket bauen lässt (als Nicht-Root-Benutzer in der Gruppe `abuild`):
+
+```sh
+abuild checksum
+abuild -r
+```
+
+Bei der Installation des gebauten `.apk`-Pakets aktiviert das enthaltene `post-install`-Skript die Dienste `cgroups` und `crond` automatisch.
+
+## Hinweise für Docker-Hosts
+
+Falls auf dem System Docker-Container mit längeren Stopp-Zeiten (z. B. Datenbanken) laufen, empfiehlt es sich:
+
+* in `/etc/conf.d/docker` den OpenRC-Timeout zu erhöhen (z. B. `DOCKER_RETRY="TERM/120/KILL/15"`),
+* in `/etc/docker/daemon.json` ein passendes `"shutdown-timeout": 60` zu setzen,
+* Containern eine Restart-Policy wie `--restart unless-stopped` oder `--restart always` zu geben.
+
+## Lizenz
+
+MIT
