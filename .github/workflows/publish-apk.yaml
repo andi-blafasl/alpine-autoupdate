@@ -1,0 +1,126 @@
+name: Build and Publish APK Repository
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'APKBUILD'
+      - 'auto-update.sh'
+      - 'zz-auto-update'
+      - 'auto-update.confd'
+      - 'alpine-autoupdate.post-install'
+      - '.github/workflows/publish-apk.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Shell-Skripte prüfen (Syntax & shellcheck)
+        run: |
+          sh -n auto-update.sh zz-auto-update alpine-autoupdate.post-install
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y shellcheck
+          fi
+          shellcheck -s sh -e SC1090,SC1091 auto-update.sh zz-auto-update alpine-autoupdate.post-install
+
+      - name: APK-Paket und Index in Alpine-Container bauen
+        env:
+          ABUILD_PRIVATE_KEY: ${{ secrets.ABUILD_PRIVATE_KEY }}
+        run: |
+          mkdir -p public
+          docker run --rm \
+            -e ABUILD_PRIVATE_KEY \
+            -v "$PWD:/work" \
+            alpine:latest sh -euc '
+              apk add --no-cache alpine-sdk sudo openssl
+
+              # POSIX-Syntax zusaetzlich mit BusyBox ash pruefen
+              sh -n /work/auto-update.sh /work/zz-auto-update /work/alpine-autoupdate.post-install
+
+              # Signaturschluessel pruefen, bevor Build startet
+              if [ -z "${ABUILD_PRIVATE_KEY:-}" ]; then
+                echo "FEHLER: Secret ABUILD_PRIVATE_KEY ist leer oder nicht gesetzt." >&2
+                exit 1
+              fi
+
+              # Build-User einrichten (abuild laeuft nicht als root)
+              adduser -D builder
+              addgroup builder abuild
+              echo "%abuild ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+
+              mkdir -p /home/builder/.abuild \
+                       /home/builder/src/repo/alpine-autoupdate \
+                       /home/builder/packages
+
+              # Signaturschluessel aus GitHub Secret einrichten
+              KEY_FILE="/home/builder/.abuild/alpine-autoupdate.rsa"
+              printf "%s\n" "$ABUILD_PRIVATE_KEY" > "$KEY_FILE"
+              chmod 600 "$KEY_FILE"
+              openssl rsa -in "$KEY_FILE" -passin pass: -pubout -out "${KEY_FILE}.pub"
+              cp "${KEY_FILE}.pub" /etc/apk/keys/alpine-autoupdate.rsa.pub
+              echo "PACKAGER_PRIVKEY=\"$KEY_FILE\"" > /home/builder/.abuild/abuild.conf
+
+              # Quelldateien kopieren (ohne .git / public)
+              cp /work/APKBUILD \
+                 /work/auto-update.sh \
+                 /work/zz-auto-update \
+                 /work/auto-update.confd \
+                 /work/alpine-autoupdate.post-install \
+                 /home/builder/src/repo/alpine-autoupdate/
+
+              chown -R builder:abuild /home/builder
+
+              # Checksummen aus APKBUILD verifizieren und Paket + APKINDEX bauen
+              su - builder -c "
+                cd /home/builder/src/repo/alpine-autoupdate &&
+                abuild verify &&
+                REPODEST=/home/builder/packages abuild -r
+              "
+
+              # Statisches Pages-Verzeichnis fuer x86_64 und aarch64 aufbauen
+              mkdir -p /work/public/aarch64
+              cp -r /home/builder/packages/repo/x86_64 /work/public/x86_64
+              cp /home/builder/packages/repo/x86_64/*.apk /work/public/aarch64/
+
+              # Eigenen signierten APKINDEX fuer aarch64 erzeugen (noarch-Paket)
+              apk index \
+                --rewrite-arch aarch64 \
+                -o /work/public/aarch64/APKINDEX.tar.gz \
+                /work/public/aarch64/*.apk
+              abuild-sign -k "$KEY_FILE" /work/public/aarch64/APKINDEX.tar.gz
+
+              cp "${KEY_FILE}.pub" /work/public/alpine-autoupdate.rsa.pub
+              touch /work/public/.nojekyll
+              chmod -R a+rX /work/public
+            '
+
+      - name: GitHub Pages konfigurieren
+        uses: actions/configure-pages@v5
+
+      - name: Repository-Artefakt hochladen
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./public
+
+      - name: Auf GitHub Pages veroeffentlichen
+        id: deployment
+        uses: actions/deploy-pages@v4
