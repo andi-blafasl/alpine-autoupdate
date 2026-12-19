@@ -21,8 +21,12 @@
     //"--cap-drop=ALL"
   ],
 
+  "mounts": [
+    "source=${localEnv:SSH_AUTH_SOCK},target=/ssh-agent,type=bind"
+  ],
+  
   "remoteEnv": {
-    "SSH_AUTH_SOCK": ""
+    "SSH_AUTH_SOCK": "/ssh-agent"
   },
 
   "customizations": {
