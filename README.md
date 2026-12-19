@@ -41,6 +41,23 @@ Alle zentralen Parameter können über `/etc/conf.d/auto-update` (im Repo als `a
 
 *(Hinweis: Im Diskless-Modus wird das Kernel-Image auf einem separaten Boot-Medium durch `apk -U upgrade` in der Regel nicht persistent aktualisiert. Vor Aktivierung von `DISKLESS_POLICY="lbu-commit"` muss daher sichergestellt sein, dass Kernel-Updates z. B. über `update-kernel` persistiert werden.)*
 
+## Installation über das APK-Repository
+
+Das signierte `noarch`-Paket (`x86_64` und `aarch64`) wird über GitHub Pages bereitgestellt. Bei der Installation aktiviert das enthaltene `post-install`-Skript die Dienste `cgroups` und `crond` automatisch.
+
+```sh
+# 1. Öffentlichen Signaturschlüssel direkt von GitHub Pages laden
+wget -O /etc/apk/keys/alpine-autoupdate.rsa.pub \
+  https://andi-blafasl.github.io/alpine-autoupdate/alpine-autoupdate.rsa.pub
+
+# 2. GitHub-Pages-Repository eintragen (apk ergänzt /x86_64 bzw. /aarch64 automatisch)
+echo "https://andi-blafasl.github.io/alpine-autoupdate" >> /etc/apk/repositories
+
+# 3. Paket installieren
+apk update
+apk add alpine-autoupdate
+```
+
 ## Manuelle Installation
 
 Führe die folgenden Schritte als `root` auf dem Zielsystem aus:
@@ -48,10 +65,10 @@ Führe die folgenden Schritte als `root` auf dem Zielsystem aus:
 ### 1. Repository klonen und Skripte installieren
 
 ```sh
-git clone https://github.com/<DEIN-USER>/alpine-autoupdate.git
+git clone https://github.com/andi-blafasl/alpine-autoupdate.git
 cd alpine-autoupdate
 
-install -Dm700 auto-update.sh /usr/local/sbin/auto-update.sh
+install -Dm700 auto-update.sh /usr/sbin/auto-update.sh
 install -Dm755 zz-auto-update /etc/periodic/daily/zz-auto-update
 install -Dm644 auto-update.confd /etc/conf.d/auto-update
 ```
@@ -76,7 +93,7 @@ Prüfe, ob `run-parts` den Job erkennt und ob das Hauptskript fehlerfrei durchl�
 
 ```sh
 run-parts --test /etc/periodic/daily
-/usr/local/sbin/auto-update.sh
+/usr/sbin/auto-update.sh
 ```
 
 ## Optional: Als eigenes `.apk`-Paket bauen
