@@ -1,6 +1,6 @@
 # alpine-autoupdate
 
-Ein schlankes, rein auf BusyBox und OpenRC basierendes Auto-Update-Skript für Alpine Linux (im klassischen `sys`-Festplattenmodus). Es aktualisiert nächtlich alle installierten Pakete und entscheidet anschließend automatisch, ob einzelne Dienste neu gestartet werden müssen oder ein kompletter System-Reboot nötig ist.
+Ein schlankes, rein auf BusyBox und OpenRC basierendes Auto-Update-Skript für Alpine Linux (im klassischen `sys`-Festplattenmodus sowie mit konservativer Erkennung für Diskless-/RAM-Installationen). Es aktualisiert nächtlich alle installierten Pakete und entscheidet anschließend automatisch, ob einzelne Dienste neu gestartet werden müssen oder ein kompletter System-Reboot nötig ist.
 
 ## Funktionsweise
 
@@ -20,7 +20,8 @@ Alle Aktionen werden sowohl ins Syslog (`logger -t auto-update`) als auch nach `
 
 ## Voraussetzungen
 
-* Alpine Linux im **`sys`-Modus** (reguläre Festplatten-Installation; bei Diskless-/RAM-Systemen wäre vor einem Reboot zusätzlich `lbu commit` erforderlich)
+* Alpine Linux im **`sys`-Modus** (reguläre Festplatten-Installation)
+* Optional **Diskless-/RAM-Modus (`tmpfs`/`ramfs`)**: wird automatisch erkannt und standardmäßig konservativ behandelt (Paket-Upgrade und Dienst-Neustarts, aber **kein** automatischer Reboot und **kein** `lbu commit`).
 * `openrc` und `busybox` (Standard unter Alpine)
 
 ## Konfiguration (`/etc/conf.d/auto-update`)
@@ -32,8 +33,13 @@ Alle zentralen Parameter können über `/etc/conf.d/auto-update` (im Repo als `a
 * `SKIP_SERVICES` – Dienste, die nie einzeln per `restart` neu gestartet werden
 * `ENABLE_REBOOT` – Automatischen Reboot erlauben (`"yes"` / `"no"`, Standard: `"yes"`)
 * `STOP_DOCKER` – Docker vor einem Reboot geordnet stoppen (`"yes"` / `"no"`, Standard: `"yes"`)
-* `DISKLESS_POLICY` – Verhalten im Diskless-/`tmpfs`-Modus (`"upgrade-only"`, `"skip"`, `"lbu-commit"`, Standard: `"upgrade-only"`)
+* `DISKLESS_POLICY` – Verhalten im Diskless-/`tmpfs`-Modus:
+  * `"upgrade-only"` *(Standard, konservativ)*: Pakete aktualisieren und Dienste neu starten, aber kein automatischer Reboot und kein `lbu commit`
+  * `"skip"`: Update-Lauf im Diskless-Modus komplett überspringen
+  * `"lbu-commit"`: Vor einem Reboot `lbu commit` ausführen (nur bei beschreibbarem `lbu`-Backup; bei Fehler wird der Reboot blockiert)
 * `LBU_COMMIT` – Steuerung für `lbu commit` vor Diskless-Reboots (`"auto"` / `"yes"` / `"no"`, Standard: `"auto"`)
+
+*(Hinweis: Im Diskless-Modus wird das Kernel-Image auf einem separaten Boot-Medium durch `apk -U upgrade` in der Regel nicht persistent aktualisiert. Vor Aktivierung von `DISKLESS_POLICY="lbu-commit"` muss daher sichergestellt sein, dass Kernel-Updates z. B. über `update-kernel` persistiert werden.)*
 
 ## Manuelle Installation
 

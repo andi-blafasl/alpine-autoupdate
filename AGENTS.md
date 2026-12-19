@@ -9,7 +9,7 @@ Diese Datei enthält den technischen Kontext, die Architekturvorgaben und strikt
 
 ## 2. Dateistruktur des Repositories
 
-* `auto-update.sh` – Hauptskript (Zielpfad: `/usr/local/sbin/auto-update.sh`). Enthält die gesamte Update-, Erkennungs- und Neustart-Logik.
+* `auto-update.sh` – Hauptskript (Zielpfad: `/usr/local/sbin/auto-update.sh`). Enthält die gesamte Update-, Diskless-Erkennungs- und Neustart-Logik.
 * `auto-update.confd` – Standardkonfiguration (Zielpfad: `/etc/conf.d/auto-update`, in `APKBUILD` via `backup="..."` geschützt).
 * `zz-auto-update` – Wrapper-Skript für Cron/`run-parts` (Zielpfad: `/etc/periodic/daily/zz-auto-update`). Ruft `auto-update.sh` auf und leitet Ausgaben nach `LOG_FILE` (Standard: `/var/log/auto-update.log`) um.
 * `APKBUILD` – Offizieller Alpine-Paketbauplan (`arch="noarch"`) für `abuild`.
@@ -62,6 +62,6 @@ Wenn sich `auto-update.sh` oder `zz-auto-update` inhaltlich ändern:
 
 Falls der Nutzer neue Features anfordert, orientiere dich an diesen Architekturmustern:
 * **Konfigurationsdatei (`/etc/conf.d/auto-update`):** *(umgesetzt)* – Variablen (`SKIP_SERVICES`, `ENABLE_REBOOT`, `STOP_DOCKER`, `DISKLESS_POLICY`, `LBU_COMMIT`, `LOG_TAG`, `LOG_FILE`) liegen in `auto-update.confd` und sind in `APKBUILD` über `backup="etc/conf.d/auto-update"` geschützt.
-* **Diskless-Modus (`lbu`):** Optionale Erkennung von Alpine Diskless-Installationen (`/etc/lbu/lbu.conf` bzw. Boot aus `tmpfs`) mit automatischem `lbu commit` vor einem Reboot.
+* **Diskless-Modus (`lbu`):** *(umgesetzt)* – Mehrstufige Erkennung (`/proc/mounts`, `/proc/cmdline`, `/etc/lbu/lbu.conf`) mit konservativem Standard (`DISKLESS_POLICY="upgrade-only"`) und abgesichertem `lbu commit` vor Reboots.
 * **Logrotate-Integration:** Optionale Datei `/etc/logrotate.d/alpine-autoupdate` für `/var/log/auto-update.log`.
 * **CI/CD (GitHub Actions):** Automatisierter `shellcheck`-Lauf und `abuild`-Workflow im offiziellen `alpine:latest`-Container bei Git-Tags inklusive Upload des `.apk`-Pakets als GitHub Release Asset.
