@@ -2,40 +2,42 @@
   "name": "Isolated AI Coding Agent (Fedora + Podman)",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
 
-  "features": {
-    "ghcr.io/devcontainers/features/git:1": {},
-    "ghcr.io/devcontainers/features/node:2.1.2": {
-      "version": "lts"
-    },
-    "ghcr.io/devcontainers/features/python:1": {
-      "version": "3.12"
-    }
-  },
-
   "remoteUser": "vscode",
 
   "runArgs": [
     "--userns=keep-id:uid=1000,gid=1000",
     "--security-opt=no-new-privileges:true",
-    "--security-opt=label=disable",
-    //"--cap-drop=ALL"
+    "--security-opt=label=disable"
   ],
 
   "mounts": [
-    "source=${localEnv:SSH_AUTH_SOCK},target=/ssh-agent,type=bind"
+    "source=${localEnv:SSH_AUTH_SOCK},target=/ssh-agent,type=bind",
+    "source=antigravity-gemini,target=/home/vscode/.gemini,type=volume",
+    "source=antigravity-config,target=/home/vscode/.config/antigravity,type=volume"
   ],
-  
+
   "remoteEnv": {
     "SSH_AUTH_SOCK": "/ssh-agent"
+  },
+
+  "postCreateCommand": {
+    "fix-volume-permissions": "sudo sh -c 'for d in /home/vscode/.config /home/vscode/.config/antigravity /home/vscode/.gemini; do [ -d \"$d\" ] || mkdir -p \"$d\"; chown vscode:vscode \"$d\"; done'",
+    "install-apt-tools": "sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-yaml yamllint shellcheck busybox-static shfmt && sudo rm -rf /var/lib/apt/lists/*",
+    "install-actionlint": "curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash | sudo bash -s -- latest /usr/local/bin"
   },
 
   "customizations": {
     "vscode": {
       "extensions": [
-        "Google.google-antigravity"
+        "Google.google-antigravity",
+        "timonwong.shellcheck",
+        "redhat.vscode-yaml",
+        "github.vscode-github-actions"
       ],
       "settings": {
-        "terminal.integrated.defaultProfile.linux": "bash"
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "files.eol": "\n",
+        "files.insertFinalNewline": true
       }
     }
   },
