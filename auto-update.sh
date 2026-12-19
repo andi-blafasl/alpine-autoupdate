@@ -38,6 +38,10 @@ fi
 
 if [ "$REBOOT_NEEDED" -eq 1 ]; then
     log "VM-Neustart erforderlich: $REBOOT_REASON. Starte neu..."
+    if command -v rc-service >/dev/null 2>&1 && rc-service docker status >/dev/null 2>&1; then
+        log "Stoppe laufenden Docker-Dienst vor dem Neustart..."
+        rc-service docker stop || log "Warnung: Docker-Dienst konnte nicht sauber gestoppt werden"
+    fi
     sync
     /sbin/reboot
     exit 0

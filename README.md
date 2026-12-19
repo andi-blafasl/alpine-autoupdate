@@ -30,7 +30,7 @@ Führe die folgenden Schritte als `root` auf dem Zielsystem aus:
 ### 1. Repository klonen und Skripte installieren
 
 ```sh
-git clone [https://github.com/](https://github.com/)<DEIN-USER>/alpine-autoupdate.git
+git clone https://github.com/<DEIN-USER>/alpine-autoupdate.git
 cd alpine-autoupdate
 
 install -Dm700 auto-update.sh /usr/local/sbin/auto-update.sh
