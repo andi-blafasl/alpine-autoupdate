@@ -1,0 +1,40 @@
+{
+  "name": "Isolated AI Coding Agent (Fedora + Podman)",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+
+  "features": {
+    "ghcr.io/devcontainers/features/git:1": {},
+    "ghcr.io/devcontainers/features/node:2.1.2": {
+      "version": "lts"
+    },
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.12"
+    }
+  },
+
+  "remoteUser": "vscode",
+
+  "runArgs": [
+    "--userns=keep-id:uid=1000,gid=1000",
+    "--security-opt=no-new-privileges:true",
+    "--security-opt=label=disable",
+    //"--cap-drop=ALL"
+  ],
+
+  "remoteEnv": {
+    "SSH_AUTH_SOCK": ""
+  },
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "Google.google-antigravity"
+      ],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  },
+
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}"
+}

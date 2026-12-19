@@ -1,0 +1,5 @@
+#!/bin/sh
+exec /usr/local/sbin/auto-update.sh >> /var/log/auto-update.log 2>&1
+EOF
+
+chmod 755 /etc/periodic/daily/zz-auto-update
