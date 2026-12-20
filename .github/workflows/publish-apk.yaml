@@ -120,6 +120,13 @@ jobs:
               chmod -R a+rX /work/public
             '
 
+      - name: Directory Listing erzeugen
+        uses: gacts/directory-listing@v1
+        with:
+          target: ./public
+          show-hidden: false
+          overwrite: true
+
       - name: GitHub Pages konfigurieren
         uses: actions/configure-pages@v6
 
