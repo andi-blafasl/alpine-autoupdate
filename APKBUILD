@@ -1,9 +1,9 @@
 # Maintainer: Andreas H. <andi@blafasl.de>
 pkgname=alpine-autoupdate
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Naechtliches Alpine-Update mit Dienst- und Reboot-Automatik"
-url="https://blafasl.de"
+url="https://github.com/andi-blafasl/alpine-autoupdate"
 arch="noarch"
 license="MIT"
 depends="openrc busybox"
@@ -23,7 +23,7 @@ package() {
 }
 
 sha512sums="
-e172f63096d9154d40edb19ad31206dadf5f654a5d1d8445826d358a634ca0dc767f3962002e5b1a3a4e036cc87929be54ac67f8cd7c338eeb842ca93453f239  auto-update.sh
-7702e94c2dd24391f054be97b3623c148ea30b4024e5354d390dfa8e2e26afebbcb94bae6c29dc0e3bbbf9d7a72444fe83592c13a1db8ad0c7da5d73f816623d  zz-auto-update
+4f75283c22fecfa017342659413e1ce8b408ebd02119b0a655f75eecad2bd7fa13c1a2f6b2a7b10f83cf61037e60b08f5587f454cb3d5407d430ffc7377b7cb5  auto-update.sh
+79baed3b0e96e2d540b95a6eaa121095d94b02e70ac85ffe45ecc1f7aadbeda01824d4d30697c5f83c2e6744972b142617169a92bd8e70a049dbab22fe557a0f  zz-auto-update
 b84a364afe82ee8ae7522135c15ba2f891845773c441b6aad842fd3c2d3589822455413865098f69c32050971642a1ee1bc0643a6d846fee6b82153e54052694  auto-update.confd
 "

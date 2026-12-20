@@ -1,4 +1,4 @@
-# AGENT.md – Entwicklungsleitfaden für `alpine-autoupdate`
+# AGENTS.md – Entwicklungsleitfaden für `alpine-autoupdate`
 
 Diese Datei enthält den technischen Kontext, die Architekturvorgaben und strikte Konventionen für KI-Assistenten und Entwickler in der IDE (z. B. Antigravity), um das Projekt konsistent und fehlerfrei weiterzuentwickeln.
 
@@ -14,6 +14,9 @@ Diese Datei enthält den technischen Kontext, die Architekturvorgaben und strikt
 * `zz-auto-update` – Wrapper-Skript für Cron/`run-parts` (Zielpfad: `/etc/periodic/daily/zz-auto-update`). Ruft `auto-update.sh` auf und leitet Ausgaben nach `LOG_FILE` (Standard: `/var/log/auto-update.log`) um.
 * `APKBUILD` – Offizieller Alpine-Paketbauplan (`arch="noarch"`) für `abuild`.
 * `alpine-autoupdate.post-install` – OpenRC-Hook, der bei der `.apk`-Installation `cgroups` (Runlevel `boot`) und `crond` (Runlevel `default`) aktiviert und startet.
+* `.github/workflows/publish-apk.yaml` – GitHub-Actions-Workflow zum Prüfen, Bauen, Signieren und Veröffentlichen des APK-Repositories (`x86_64` & `aarch64`) über GitHub Pages.
+* `.devcontainer/devcontainer.json` – Entwicklungscontainer-Konfiguration inklusive Linting-Tools (`shellcheck`, `busybox-static`, `shfmt`, `yamllint`, `actionlint`).
+* `.gitignore` – Ignorierregeln für lokale Editor- und Temp-Dateien.
 * `README.md` – Öffentliche Projektdokumentation für GitHub.
 
 ## 3. Strikte Technische Leitplanken (CRITICAL)
@@ -40,21 +43,25 @@ Wenn du Änderungen an den Skripten vornimmst, führe nach Möglichkeit folgende
 
 ### Syntax- & Statische Analyse
 ```sh
-# POSIX-Syntaxprüfung
-sh -n auto-update.sh
-sh -n zz-auto-update
-sh -n alpine-autoupdate.post-install
+# POSIX-Syntaxprüfung (Standard-Shell und BusyBox ash)
+sh -n auto-update.sh zz-auto-update alpine-autoupdate.post-install
+busybox ash -n auto-update.sh zz-auto-update alpine-autoupdate.post-install
 
 # Falls shellcheck in der Umgebung verfügbar ist (strikt auf POSIX sh prüfen):
-shellcheck -s sh auto-update.sh zz-auto-update alpine-autoupdate.post-install
+shellcheck -s sh -e SC1090,SC1091 auto-update.sh zz-auto-update alpine-autoupdate.post-install
+
+# GitHub-Actions-Workflow und YAML prüfen:
+actionlint .github/workflows/publish-apk.yaml
+yamllint .github/workflows/publish-apk.yaml
 ```
 
 ### APK-Paket aktualisieren (`APKBUILD`)
-Wenn sich `auto-update.sh` oder `zz-auto-update` inhaltlich ändern:
+Wenn sich `auto-update.sh`, `zz-auto-update`, `auto-update.confd` oder `alpine-autoupdate.post-install` inhaltlich ändern:
 1. In `APKBUILD` entweder `pkgver` (bei neuen Features/Releases) erhöhen und `pkgrel=0` setzen, oder bei reinen Paket-/Fix-Anpassungen `pkgrel` inkrementieren.
-2. Prüfsummen in `APKBUILD` neu generieren und Paket bauen (muss als Nicht-Root-User in Gruppe `abuild` laufen):
+2. Prüfsummen in `APKBUILD` neu generieren, prüfen und Paket bauen (muss als Nicht-Root-User in Gruppe `abuild` laufen):
    ```sh
    abuild checksum
+   abuild verify
    abuild -r
    ```
 
@@ -64,4 +71,4 @@ Falls der Nutzer neue Features anfordert, orientiere dich an diesen Architekturm
 * **Konfigurationsdatei (`/etc/conf.d/auto-update`):** *(umgesetzt)* – Variablen (`SKIP_SERVICES`, `ENABLE_REBOOT`, `STOP_DOCKER`, `DISKLESS_POLICY`, `LBU_COMMIT`, `LOG_TAG`, `LOG_FILE`) liegen in `auto-update.confd` und sind in `APKBUILD` über `backup="etc/conf.d/auto-update"` geschützt.
 * **Diskless-Modus (`lbu`):** *(umgesetzt)* – Mehrstufige Erkennung (`/proc/mounts`, `/proc/cmdline`, `/etc/lbu/lbu.conf`) mit konservativem Standard (`DISKLESS_POLICY="upgrade-only"`) und abgesichertem `lbu commit` vor Reboots.
 * **Logrotate-Integration:** Optionale Datei `/etc/logrotate.d/alpine-autoupdate` für `/var/log/auto-update.log`.
-* **CI/CD (GitHub Actions):** Automatisierter `shellcheck`-Lauf und `abuild`-Workflow im offiziellen `alpine:latest`-Container bei Git-Tags inklusive Upload des `.apk`-Pakets als GitHub Release Asset.
+* **CI/CD (GitHub Actions):** *(weitgehend umgesetzt)* – Automatisierter `shellcheck`- und `abuild`-Workflow im offiziellen `alpine:latest`-Container mit Deployment als signiertes GitHub-Pages-APK-Repository (`.github/workflows/publish-apk.yaml`). Offen: optionales Tag-Release mit `.apk` als GitHub Release Asset.

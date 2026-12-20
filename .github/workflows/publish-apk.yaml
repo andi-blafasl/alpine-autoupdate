@@ -1,6 +1,7 @@
+---
 name: Build and Publish APK Repository
 
-on:
+'on':
   push:
     branches:
       - main
@@ -40,7 +41,8 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y shellcheck
           fi
-          shellcheck -s sh -e SC1090,SC1091 auto-update.sh zz-auto-update alpine-autoupdate.post-install
+          shellcheck -s sh -e SC1090,SC1091 \
+            auto-update.sh zz-auto-update alpine-autoupdate.post-install
 
       - name: APK-Paket und Index in Alpine-Container bauen
         env:
@@ -54,11 +56,14 @@ jobs:
               apk add --no-cache alpine-sdk sudo openssl
 
               # POSIX-Syntax zusaetzlich mit BusyBox ash pruefen
-              sh -n /work/auto-update.sh /work/zz-auto-update /work/alpine-autoupdate.post-install
+              sh -n \
+                /work/auto-update.sh \
+                /work/zz-auto-update \
+                /work/alpine-autoupdate.post-install
 
               # Signaturschluessel pruefen, bevor Build startet
               if [ -z "${ABUILD_PRIVATE_KEY:-}" ]; then
-                echo "FEHLER: Secret ABUILD_PRIVATE_KEY ist leer oder nicht gesetzt." >&2
+                echo "FEHLER: Secret ABUILD_PRIVATE_KEY ist nicht gesetzt." >&2
                 exit 1
               fi
 
@@ -75,9 +80,11 @@ jobs:
               KEY_FILE="/home/builder/.abuild/alpine-autoupdate.rsa"
               printf "%s\n" "$ABUILD_PRIVATE_KEY" > "$KEY_FILE"
               chmod 600 "$KEY_FILE"
-              openssl rsa -in "$KEY_FILE" -passin pass: -pubout -out "${KEY_FILE}.pub"
+              openssl rsa -in "$KEY_FILE" -passin pass: \
+                -pubout -out "${KEY_FILE}.pub"
               cp "${KEY_FILE}.pub" /etc/apk/keys/alpine-autoupdate.rsa.pub
-              echo "PACKAGER_PRIVKEY=\"$KEY_FILE\"" > /home/builder/.abuild/abuild.conf
+              echo "PACKAGER_PRIVKEY=\"$KEY_FILE\"" \
+                > /home/builder/.abuild/abuild.conf
 
               # Quelldateien kopieren (ohne .git / public)
               cp /work/APKBUILD \
