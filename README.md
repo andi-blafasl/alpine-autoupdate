@@ -43,14 +43,14 @@ Alle zentralen Parameter können über `/etc/conf.d/auto-update` (im Repo als `a
 
 ## Installation über das APK-Repository
 
-Das signierte `noarch`-Paket (`x86_64` und `aarch64`) wird über GitHub Pages bereitgestellt. Bei der Installation aktiviert das enthaltene `post-install`-Skript die Dienste `cgroups` und `crond` automatisch.
+Das signierte `noarch`-Paket wird über GitHub Pages für alle offiziellen Alpine-Architekturen (`x86_64`, `x86`, `aarch64`, `armv7`, `armhf`, `ppc64le`, `s390x`, `riscv64`, `loongarch64`) bereitgestellt. Bei der Installation aktiviert das enthaltene `post-install`-Skript die Dienste `cgroups` und `crond` automatisch.
 
 ```sh
 # 1. Öffentlichen Signaturschlüssel direkt von GitHub Pages laden
 wget -O /etc/apk/keys/alpine-autoupdate.rsa.pub \
   https://andi-blafasl.github.io/alpine-autoupdate/alpine-autoupdate.rsa.pub
 
-# 2. GitHub-Pages-Repository eintragen (apk ergänzt /x86_64 bzw. /aarch64 automatisch)
+# 2. GitHub-Pages-Repository eintragen (apk ergänzt /<arch> automatisch)
 echo "https://andi-blafasl.github.io/alpine-autoupdate" >> /etc/apk/repositories
 
 # 3. Paket installieren

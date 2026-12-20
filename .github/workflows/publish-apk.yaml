@@ -105,17 +105,27 @@ jobs:
                 REPODEST=/home/builder/packages abuild -r
               "
 
-              # Statisches Pages-Verzeichnis fuer x86_64 und aarch64 aufbauen
-              mkdir -p /work/public/aarch64
-              cp -r /home/builder/packages/repo/x86_64 /work/public/x86_64
-              cp /home/builder/packages/repo/x86_64/*.apk /work/public/aarch64/
+              # Statisches Pages-Verzeichnis fuer alle Alpine-Architekturen
+              # aufbauen (noarch-Paket)
+              BUILD_ARCH="$(apk --print-arch)"
+              TARGET_ARCHS="x86_64 x86 aarch64 armv7 armhf"
+              TARGET_ARCHS="$TARGET_ARCHS ppc64le s390x riscv64 loongarch64"
 
-              # Eigenen signierten APKINDEX fuer aarch64 erzeugen (noarch-Paket)
-              apk index \
-                --rewrite-arch aarch64 \
-                -o /work/public/aarch64/APKINDEX.tar.gz \
-                /work/public/aarch64/*.apk
-              abuild-sign -k "$KEY_FILE" /work/public/aarch64/APKINDEX.tar.gz
+              cp -r "/home/builder/packages/repo/$BUILD_ARCH" \
+                "/work/public/$BUILD_ARCH"
+
+              for arch in $TARGET_ARCHS; do
+                [ "$arch" = "$BUILD_ARCH" ] && continue
+                mkdir -p "/work/public/$arch"
+                cp "/home/builder/packages/repo/$BUILD_ARCH/"*.apk \
+                  "/work/public/$arch/"
+                apk index \
+                  --rewrite-arch "$arch" \
+                  -o "/work/public/$arch/APKINDEX.tar.gz" \
+                  "/work/public/$arch/"*.apk
+                abuild-sign -k "$KEY_FILE" \
+                  "/work/public/$arch/APKINDEX.tar.gz"
+              done
 
               cp "${KEY_FILE}.pub" /work/public/alpine-autoupdate.rsa.pub
               touch /work/public/.nojekyll

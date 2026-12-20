@@ -14,7 +14,7 @@ Diese Datei enthält den technischen Kontext, die Architekturvorgaben und strikt
 * `zz-auto-update` – Wrapper-Skript für Cron/`run-parts` (Zielpfad: `/etc/periodic/daily/zz-auto-update`). Ruft `auto-update.sh` auf und leitet Ausgaben nach `LOG_FILE` (Standard: `/var/log/auto-update.log`) um.
 * `APKBUILD` – Offizieller Alpine-Paketbauplan (`arch="noarch"`) für `abuild`.
 * `alpine-autoupdate.post-install` – OpenRC-Hook, der bei der `.apk`-Installation `cgroups` (Runlevel `boot`) und `crond` (Runlevel `default`) aktiviert und startet.
-* `.github/workflows/publish-apk.yaml` – GitHub-Actions-Workflow zum Prüfen, Bauen, Signieren und Veröffentlichen des APK-Repositories (`x86_64` & `aarch64`) über GitHub Pages.
+* `.github/workflows/publish-apk.yaml` – GitHub-Actions-Workflow zum Prüfen, Bauen, Signieren und Veröffentlichen des APK-Repositories (`noarch` für alle Alpine-Architekturen) über GitHub Pages.
 * `.devcontainer/devcontainer.json` – Entwicklungscontainer-Konfiguration inklusive Linting-Tools (`shellcheck`, `busybox-static`, `shfmt`, `yamllint`, `actionlint`).
 * `.gitignore` – Ignorierregeln für lokale Editor- und Temp-Dateien.
 * `README.md` – Öffentliche Projektdokumentation für GitHub.
