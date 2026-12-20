@@ -51,6 +51,8 @@ jobs:
           mkdir -p public
           docker run --rm \
             -e ABUILD_PRIVATE_KEY \
+            -e HOST_UID="$(id -u)" \
+            -e HOST_GID="$(id -g)" \
             -v "$PWD:/work" \
             alpine:latest sh -euc '
               apk add --no-cache alpine-sdk sudo openssl
@@ -117,6 +119,7 @@ jobs:
 
               cp "${KEY_FILE}.pub" /work/public/alpine-autoupdate.rsa.pub
               touch /work/public/.nojekyll
+              chown -R "$HOST_UID:$HOST_GID" /work/public
               chmod -R a+rX /work/public
             '
 
